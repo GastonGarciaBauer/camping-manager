@@ -475,6 +475,19 @@ export default function AdminApp() {
           }
         }}
         onShowToast={showToast}
+        onReservationCreated={() => {
+          if (activeSection === "Reservas") {
+            fetchReservations();
+          } else if (activeSection === "Resumen") {
+            fetchResumen(incomePeriod);
+          } else if (activeSection === "Disponibilidad") {
+            fetchAccommodations();
+          } else if (activeSection === "Cobros") {
+            fetchPendingPayments();
+          } else if (activeSection === "Tareas") {
+            fetchTasks();
+          }
+        }}
       />
 
       <TaskModal

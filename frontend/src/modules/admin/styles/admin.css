@@ -1599,6 +1599,11 @@
   gap: 12px;
 }
 
+.center-button {
+  display: flex;
+  justify-content: center;
+}
+
 .admin-page .form-submit {
   width: 100%;
   margin-top: 5px;
