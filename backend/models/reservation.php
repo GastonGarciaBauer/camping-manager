@@ -61,27 +61,39 @@ class Reservation {
         // 1. Obtener o crear el huésped titular
         $guestId = $this->getOrCreateGuest($data['guest']);
 
-        // 2. Seleccionar automáticamente una unidad disponible según el tipo solicitado
+        // 2. Seleccionar una unidad disponible del tipo solicitado que no tenga reservas superpuestas ni estadía activa
         $tipoAlojamiento = $data['tipo_alojamiento'];
         $fechaIngreso = $data['fecha_ingreso'];
         $fechaSalida = $data['fecha_salida'];
 
-        $queryAcc = "SELECT id FROM accommodations 
-                     WHERE tipo_alojamiento = ? 
-                     AND estado_operativo = 'disponible'
-                     ORDER BY RAND() LIMIT 1";
+        $queryAcc = "SELECT a.id
+                     FROM accommodations a
+                     WHERE a.tipo_alojamiento = ?
+                       AND a.estado_operativo = 'disponible'
+                       AND a.id NOT IN (
+                           SELECT r.accommodation_id
+                           FROM reservations r
+                           WHERE r.estado_reserva <> 'cancelado'
+                             AND r.estado_estadia <> 'finalizada'
+                             AND (
+                                 r.estado_estadia = 'alojado'
+                                 OR NOT (r.fecha_salida <= ? OR r.fecha_ingreso >= ?)
+                             )
+                       )
+                     ORDER BY a.codigo_unidad ASC, a.id ASC
+                     LIMIT 1";
 
         $stmtAcc = $this->conn->prepare($queryAcc);
-        $stmtAcc->bind_param("s", $tipoAlojamiento);
+        $stmtAcc->bind_param("sss", $tipoAlojamiento, $fechaIngreso, $fechaSalida);
         $stmtAcc->execute();
         $resAcc = $stmtAcc->get_result();
 
         if ($resAcc->num_rows === 0) {
-            return ["error" => "No hay unidades disponibles para el tipo seleccionado."];
+            return ["error" => "No hay unidades disponibles para el tipo y las fechas seleccionadas."];
         }
 
         $accommodation = $resAcc->fetch_assoc();
-        $accommodationId = $accommodation['id'];
+        $accommodationId = (int)$accommodation['id'];
 
         // 3. Generar código privado y vigencia de 24 horas
         $codigoPrivado = $this->generatePrivateCode();

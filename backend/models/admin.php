@@ -261,7 +261,7 @@ class Admin {
                           AND r.fecha_ingreso <= ?
                           AND r.fecha_salida > ?
                           AND r.estado_reserva IN ('aprobado', 'pago_en_proceso', 'modificado')
-                          AND r.estado_estadia <> 'finalizada'
+                          AND r.estado_estadia = 'alojado'
                     ) THEN 'ocupada'
                     ELSE 'disponible'
                 END AS estado_actual
@@ -320,11 +320,11 @@ class Admin {
               AND (
                   r.fecha_ingreso = ?
                   OR r.fecha_salida = ?
-                  OR (r.fecha_ingreso <= ? AND r.fecha_salida > ? AND r.estado_estadia = 'alojado')
+                  OR r.estado_estadia = 'alojado'
               )
             ORDER BY r.id DESC
         ");
-        $stmt->bind_param("ssss", $today, $today, $today, $today);
+        $stmt->bind_param("ss", $today, $today);
         $stmt->execute();
         $res = $stmt->get_result();
 
@@ -386,7 +386,8 @@ class Admin {
         $stmt = $this->conn->prepare("
             SELECT id, titulo, sector, prioridad, estado, fecha_programada
             FROM tasks
-            WHERE estado = 'pendiente' OR DATE(completada_at) = ?
+            WHERE estado = 'pendiente'
+               OR (estado = 'completada' AND DATE(COALESCE(completada_at, fecha_programada)) = ?)
             ORDER BY FIELD(estado, 'pendiente', 'completada'), FIELD(prioridad, 'alta', 'media', 'baja'), id DESC
         ");
         $stmt->bind_param("s", $today);
@@ -409,12 +410,18 @@ class Admin {
     }
 
     public function getAllTasks() {
-        $query = "
+        $today = date('Y-m-d');
+        $stmt = $this->conn->prepare("
             SELECT id, titulo, sector, prioridad, estado, fecha_programada
             FROM tasks
+            WHERE estado = 'pendiente'
+               OR (estado = 'completada' AND DATE(COALESCE(completada_at, fecha_programada)) = ?)
             ORDER BY FIELD(estado, 'pendiente', 'completada'), FIELD(prioridad, 'alta', 'media', 'baja'), id DESC
-        ";
-        $result = $this->conn->query($query);
+        ");
+        $stmt->bind_param("s", $today);
+        $stmt->execute();
+        $result = $stmt->get_result();
+
         if (!$result) {
             return [];
         }
@@ -431,6 +438,7 @@ class Admin {
                 "done" => ($row['estado'] === 'completada'),
             ];
         }
+        $stmt->close();
 
         return $tasks;
     }
@@ -530,20 +538,24 @@ class Admin {
             FROM accommodations a
             LEFT JOIN reservations r
                 ON r.accommodation_id = a.id
-               AND r.fecha_ingreso <= ?
-               AND r.fecha_salida > ?
                AND r.estado_reserva IN ('aprobado', 'pago_en_proceso', 'modificado')
-               AND r.estado_estadia <> 'finalizada'
+               AND r.estado_estadia = 'alojado'
+               AND r.fecha_salida >= ?
             LEFT JOIN guests g
                 ON g.id = r.guest_id
-            ORDER BY a.tipo_alojamiento ASC, a.codigo_unidad ASC
+            ORDER BY a.tipo_alojamiento ASC, a.codigo_unidad ASC, r.id DESC
         ");
-        $stmt->bind_param("ss", $today, $today);
+        $stmt->bind_param("s", $today);
         $stmt->execute();
         $res = $stmt->get_result();
 
-        $units = [];
+        $unitsById = [];
         while ($row = $res->fetch_assoc()) {
+            $unitId = (int)$row['id'];
+            if (isset($unitsById[$unitId])) {
+                continue;
+            }
+
             $status = 'Disponible';
             $guest = null;
             $checkout = null;
@@ -561,8 +573,8 @@ class Admin {
             }
 
             $tipoLabel = str_replace('_', ' ', $row['tipo_alojamiento']);
-            $units[] = [
-                "id" => (int)$row['id'],
+            $unitsById[$unitId] = [
+                "id" => $unitId,
                 "name" => $row['codigo_unidad'],
                 "subtitle" => ucfirst($tipoLabel) . ' · Cap. ' . (int)$row['capacidad_personas'],
                 "status" => $status,
@@ -573,7 +585,7 @@ class Admin {
         }
         $stmt->close();
 
-        return $units;
+        return array_values($unitsById);
     }
 
     public function updateAccommodationOperationalStatus($accommodationId, $newStatus, $note = null) {
