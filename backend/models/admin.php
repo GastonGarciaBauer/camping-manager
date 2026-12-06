@@ -258,16 +258,15 @@ class Admin {
                         SELECT 1
                         FROM reservations r
                         WHERE r.accommodation_id = a.id
-                          AND r.fecha_ingreso <= ?
-                          AND r.fecha_salida > ?
                           AND r.estado_reserva IN ('aprobado', 'pago_en_proceso', 'modificado')
                           AND r.estado_estadia = 'alojado'
+                          AND r.fecha_salida >= ?
                     ) THEN 'ocupada'
                     ELSE 'disponible'
                 END AS estado_actual
             FROM accommodations a
         ");
-        $stmt->bind_param("ss", $today, $today);
+        $stmt->bind_param("s", $today);
         $stmt->execute();
         $res = $stmt->get_result();
 
