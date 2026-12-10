@@ -9,11 +9,30 @@ class AdminController {
         $this->adminModel = new Admin($db);
     }
 
+    private function enforceSession($timeoutSeconds = 1800) {
+        $check = $this->adminModel->validateSession($timeoutSeconds);
+        if (empty($check['valid'])) {
+            http_response_code(401);
+            echo json_encode([
+                "error" => (($check['reason'] ?? '') === 'expired')
+                    ? "Tu sesión expiró por inactividad. Volvé a iniciar sesión."
+                    : "No autorizado.",
+                "session_expired" => true,
+            ]);
+            return false;
+        }
+        return true;
+    }
+
     public function handleRequest($method) {
         $action = isset($_GET['action']) ? $_GET['action'] : 'stats';
 
         switch ($method) {
             case 'GET':
+                if (!$this->enforceSession(1800)) {
+                    return;
+                }
+
                 if ($action === 'stats') {
                     $stats = $this->adminModel->getDashboardStats();
                     echo json_encode($stats ? $stats : [
@@ -38,7 +57,10 @@ class AdminController {
                 } elseif ($action === 'tasks') {
                     $tasks = $this->adminModel->getAllTasks();
                     echo json_encode($tasks ? $tasks : []);
-                } else {
+                } elseif ($action === 'notifications') {
+                    $notifications = $this->adminModel->getAdminNotifications();
+                    echo json_encode($notifications ? $notifications : []);
+                }   else {
                     http_response_code(400);
                     echo json_encode(["error" => "Acción no válida"]);
                 }
@@ -59,6 +81,16 @@ class AdminController {
                         http_response_code(401);
                     }
                     echo json_encode($result);
+                    return;
+                }
+
+                if (!$this->enforceSession(1800)) {
+                    return;
+                }
+
+                if ($postAction === 'logout') {
+                    $this->adminModel->logoutAdmin();
+                    echo json_encode(["status" => "success", "message" => "Sesión cerrada."]);
                 } elseif ($postAction === 'movement' && isset($input['reservation_id'], $input['movement_action'])) {
                     $success = $this->adminModel->updateMovementStay(
                         $input['reservation_id'],

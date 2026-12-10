@@ -99,9 +99,9 @@ class Reservation {
         $codigoPrivado = $this->generatePrivateCode();
         $vigenciaHasta = date('Y-m-d H:i:s', strtotime('+24 hours'));
 
-        // 4. Insertar la reserva en estado 'pendiente_pago'
-        $queryRes = "INSERT INTO reservations (codigo_privado, guest_id, accommodation_id, fecha_ingreso, fecha_salida, cantidad_personas, estado_reserva, vigencia_solicitud_hasta) 
-                     VALUES (?, ?, ?, ?, ?, ?, 'pendiente_pago', ?)";
+        // 4. Insertar la reserva en estado 'pendiente_pago' y estadía 'programada'
+        $queryRes = "INSERT INTO reservations (codigo_privado, guest_id, accommodation_id, fecha_ingreso, fecha_salida, cantidad_personas, estado_reserva, estado_estadia, vigencia_solicitud_hasta) 
+                     VALUES (?, ?, ?, ?, ?, ?, 'pendiente_pago', 'programada', ?)";
         
         $stmtRes = $this->conn->prepare($queryRes);
         $stmtRes->bind_param(
@@ -120,15 +120,12 @@ class Reservation {
 
             // 5. Registrar adicionales si se solicitaron (estacionamiento o carpa)
             if (isset($data['adicionales']) && is_array($data['adicionales'])) {
-                // Calcular noches de estadía
                 $noches = (strtotime($fechaSalida) - strtotime($fechaIngreso)) / 86400;
                 $noches = $noches > 0 ? $noches : 1;
 
                 foreach ($data['adicionales'] as $add) {
-                    $tipoAdicional = $add['tipo']; // 'estacionamiento' o 'alquiler_carpa'
+                    $tipoAdicional = $add['tipo'];
                     $precioUnitario = $add['precio_diario'];
-                    
-                    // Cálculo de subtotal limpio en una línea
                     $subtotal = $precioUnitario * $noches;
 
                     $queryAddon = "INSERT INTO reservation_addons (reservation_id, tipo_adicional, cantidad_dias, precio_diario_unitario, subtotal) VALUES (?, ?, ?, ?, ?)";
