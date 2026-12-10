@@ -11,6 +11,7 @@ export function AdminLayout({
   mobileMenuOpen,
   onCloseMobileMenu,
   children,
+  onOpenHelp,
 }) {
   return (
     <div className="app-shell">
@@ -21,6 +22,7 @@ export function AdminLayout({
         isOpen={mobileMenuOpen}
         onCloseMobile={onCloseMobileMenu}
         onShowToast={onShowToast}
+        onOpenHelp={onOpenHelp}
       />
 
       <div className="main-column">

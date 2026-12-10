@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { exportPaymentsCsv } from "../utils/exportCsv";
 
 const TABS = [
   { id: "todos", label: "Todos" },
@@ -65,6 +66,15 @@ export function Incomings({
     }
   };
 
+  const handleExport = () => {
+    const rowsToExport =
+      filter === "todos" && !query ? pendingPayments : filteredPayments;
+    exportPaymentsCsv(rowsToExport, "cobros_pendientes");
+    if (onShowToast) {
+      onShowToast("Planilla CSV de cobros exportada.");
+    }
+  };
+
   return (
     <>
       <div className="date-row">
@@ -103,10 +113,7 @@ export function Incomings({
           <button
             className="export-button"
             type="button"
-            onClick={() =>
-              onShowToast &&
-              onShowToast("Exportando cobros pendientes (CSV de demostración)...")
-            }
+            onClick={handleExport}
           >
             <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
               <path

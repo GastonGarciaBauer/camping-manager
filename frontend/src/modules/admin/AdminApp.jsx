@@ -7,6 +7,7 @@ import { INITIAL_PAYMENTS } from "./data/mockCobros";
 import { AdminLayout } from "./components/layout/AdminLayout";
 import { ReservationModal } from "./components/common/ReservationModal";
 import { TaskModal } from "./components/common/TaskModal";
+import { HelpModal } from "./components/common/HelpModal";
 import { Toast } from "./components/common/Toast";
 import { ResumenPage } from "./pages/ResumenPage";
 import { Availability } from "./pages/Availability";
@@ -40,7 +41,27 @@ const SECTION_HEADERS = {
     title: "Tareas",
     subtitle: "Gestiona la operación de tu camping desde un solo lugar.",
   },
+  Empleados: {
+    overline: "TIERRA ADENTRO · EMPLEADOS",
+    title: "Empleados",
+    subtitle: "Gestión de equipo del camping.",
+  },
+  Proveedores: {
+    overline: "TIERRA ADENTRO · PROVEEDORES",
+    title: "Proveedores",
+    subtitle: "Registro de abastecimiento y servicios externos.",
+  },
 };
+
+const KNOWN_SECTIONS = new Set([
+  "Resumen",
+  "Reservas",
+  "Disponibilidad",
+  "Cobros",
+  "Tareas",
+  "Empleados",
+  "Proveedores",
+]);
 
 export default function AdminApp() {
   const [activeSection, setActiveSection] = useState("Resumen");
@@ -54,6 +75,7 @@ export default function AdminApp() {
   const [payments, setPayments] = useState(INITIAL_PAYMENTS);
   const [modalOpen, setModalOpen] = useState(false);
   const [taskModalOpen, setTaskModalOpen] = useState(false);
+  const [helpModalOpen, setHelpModalOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [toastMessage, setToastMessage] = useState("");
   const toastTimerRef = useRef(null);
@@ -69,6 +91,30 @@ export default function AdminApp() {
   useEffect(() => {
     return () => window.clearTimeout(toastTimerRef.current);
   }, []);
+
+  useEffect(() => {
+  const handleExpired = () => {
+    // Eliminar la sesión local
+    localStorage.removeItem("tierra_adentro_admin");
+
+    // Redirigir al login
+    window.location.href = "/admin/login";
+  };
+
+  const handleTabReturn = () => {
+    if (document.visibilityState === "visible") {
+      // Acá podrías revalidar la sesión con el backend
+    }
+  };
+
+  window.addEventListener("admin:session-expired", handleExpired);
+  document.addEventListener("visibilitychange", handleTabReturn);
+
+  return () => {
+    window.removeEventListener("admin:session-expired", handleExpired);
+    document.removeEventListener("visibilitychange", handleTabReturn);
+  };
+}, []);
 
   const fetchResumen = useCallback(async (periodValue = "7d") => {
     try {
@@ -210,14 +256,7 @@ export default function AdminApp() {
 
   const handleSelectSection = (sectionName, notifyDemo = true) => {
     setActiveSection(sectionName);
-    if (
-      notifyDemo &&
-      sectionName !== "Resumen" &&
-      sectionName !== "Reservas" &&
-      sectionName !== "Disponibilidad" &&
-      sectionName !== "Cobros" &&
-      sectionName !== "Tareas"
-    ) {
+    if (notifyDemo && !KNOWN_SECTIONS.has(sectionName)) {
       showToast(`${sectionName}: sección de demostración`);
     }
   };
@@ -396,6 +435,7 @@ export default function AdminApp() {
   const pendingTasksCount = tasks.filter((task) => !task.done).length;
   const headerInfo = SECTION_HEADERS[activeSection] || SECTION_HEADERS.Resumen;
 
+  
   return (
     <div className="admin-page">
       <AdminLayout
@@ -404,6 +444,7 @@ export default function AdminApp() {
         pendingTasksCount={pendingTasksCount}
         headerInfo={headerInfo}
         onOpenNewReservation={() => setModalOpen(true)}
+        onOpenHelp={() => setHelpModalOpen(true)}
         onShowToast={showToast}
         mobileMenuOpen={mobileMenuOpen}
         onCloseMobileMenu={() => setMobileMenuOpen(false)}
@@ -456,6 +497,44 @@ export default function AdminApp() {
             onShowToast={showToast}
           />
         )}
+
+        {(activeSection === "Empleados" || activeSection === "Proveedores") && (
+          <article className="panel">
+            <div className="panel-heading">
+              <div>
+                <h2>{activeSection}</h2>
+                <p>Módulo en desarrollo para Tierra Adentro.</p>
+              </div>
+            </div>
+            <div
+              style={{
+                padding: "28px 16px",
+                textAlign: "center",
+              }}
+            >
+              <strong
+                style={{
+                  display: "block",
+                  fontSize: "1.1rem",
+                  color: "#1d3e33",
+                  marginBottom: "6px",
+                }}
+              >
+                Próximamente
+              </strong>
+              <p style={{ margin: "0 0 16px", fontSize: "0.9rem" }}>
+                La sección de {activeSection.toLowerCase()} aún no está habilitada.
+              </p>
+              <button
+                type="button"
+                className="primary-button"
+                onClick={() => handleSelectSection("Resumen", false)}
+              >
+                Volver a Resumen
+              </button>
+            </div>
+          </article>
+        )}
       </AdminLayout>
 
       <ReservationModal
@@ -495,6 +574,11 @@ export default function AdminApp() {
         onClose={() => setTaskModalOpen(false)}
         onAddTask={handleAddTask}
         onShowToast={showToast}
+      />
+
+      <HelpModal
+        isOpen={helpModalOpen}
+        onClose={() => setHelpModalOpen(false)}
       />
 
       <Toast message={toastMessage} />

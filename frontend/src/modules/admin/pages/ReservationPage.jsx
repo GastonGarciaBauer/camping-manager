@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { exportReservationsCsv } from "../utils/exportCsv";
 
 function formatTodayDate() {
   const formatted = new Intl.DateTimeFormat("es-AR", {
@@ -70,6 +71,13 @@ export function ReservationPage({
     }
   };
 
+  const handleExport = () => {
+    exportReservationsCsv(filteredReservations, "reservas_movimientos");
+    if (onShowToast) {
+      onShowToast("Planilla CSV de reservas exportada.");
+    }
+  };
+
   return (
     <>
       <div className="date-row">
@@ -105,9 +113,7 @@ export function ReservationPage({
           <button
             className="export-button"
             type="button"
-            onClick={() =>
-              onShowToast("Exportando todas las reservas (CSV de demostración)...")
-            }
+            onClick={handleExport}
           >
             <svg viewBox="0 0 24 24" fill="none">
               <path

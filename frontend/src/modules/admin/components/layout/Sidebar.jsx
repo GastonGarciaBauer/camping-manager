@@ -4,6 +4,8 @@ const NAV_ITEMS = [
   { id: "Disponibilidad", label: "Disponibilidad" },
   { id: "Cobros", label: "Cobros" },
   { id: "Tareas", label: "Tareas" },
+  { id: "Empleados", label: "Empleados" },
+  { id: "Proveedores", label: "Proveedores" },
 ];
 
 function NavIcon({ section }) {
@@ -39,11 +41,40 @@ function NavIcon({ section }) {
           <path d="M15 8.5c-.7-.8-1.7-1.2-3-1.2-1.7 0-3 .9-3 2.2s1.3 2 3 2.4 3 1 3 2.4-1.3 2.2-3 2.2c-1.3 0-2.4-.5-3.1-1.3M12 5v14" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
         </svg>
       );
-    default:
+    case "Tareas":
       return (
         <svg viewBox="0 0 23 23" fill="none">
           <path d="M9 6h11M9 12h11M9 18h11" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
           <path d="m3 6 1.5 1.5L7 5M3 12l1.5 1.5L7 11M3 18l1.5 1.5L7 17" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      );
+    case "Empleados":
+      return (
+        <svg viewBox="0 0 24 24" fill="none">
+          <circle cx="12" cy="8" r="3.5" stroke="currentColor" strokeWidth="1.7" />
+          <path
+            d="M5 19.5c0-3.2 3.1-5.5 7-5.5s7 2.3 7 5.5"
+            stroke="currentColor"
+            strokeWidth="1.7"
+            strokeLinecap="round"
+          />
+        </svg>
+      );
+    default:
+      return (
+        <svg viewBox="0 0 24 24" fill="none">
+          <path
+            d="M4.5 7.5 12 3.5l7.5 4v9L12 20.5l-7.5-4v-9Z"
+            stroke="currentColor"
+            strokeWidth="1.7"
+            strokeLinejoin="round"
+          />
+          <path
+            d="m4.5 7.5 7.5 4 7.5-4M12 11.5v9"
+            stroke="currentColor"
+            strokeWidth="1.7"
+            strokeLinejoin="round"
+          />
         </svg>
       );
   }
@@ -55,7 +86,7 @@ export function Sidebar({
   pendingTasksCount,
   isOpen,
   onCloseMobile,
-  onShowToast,
+  onOpenHelp,
 }) {
   return (
     <aside className={`sidebar ${isOpen ? "open" : ""}`} id="sidebar">
@@ -118,7 +149,7 @@ export function Sidebar({
                 <NavIcon section={item.id} />
               </span>
               <span>{item.label}</span>
-              {item.id === "Tareas" && (
+              {item.id === "Tareas" && Number(pendingTasksCount) > 0 && (
                 <span className="task-count">{pendingTasksCount}</span>
               )}
             </button>
@@ -154,9 +185,14 @@ export function Sidebar({
         <button
           className="help-link"
           type="button"
-          onClick={() => onShowToast("Panel de ayuda de Tierra Adentro.")}
+          onClick={() => {
+            onCloseMobile();
+            if (typeof onOpenHelp === "function") {
+              onOpenHelp();
+            }
+          }}
         >
-          <span>ⓘ</span> Ayuda y detalles
+          <span>ⓘ</span> Ayuda
         </button>
         <div className="profile">
           <div className="profile-avatar">TA</div>

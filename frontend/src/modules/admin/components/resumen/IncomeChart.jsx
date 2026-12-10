@@ -7,7 +7,7 @@ const PERIOD_OPTIONS = [
 ];
 
 function formatMoney(amount) {
-  return `$ ${Number(amount || 0).toLocaleString("es-AR")}`;
+  return `$\u00A0${Number(amount || 0).toLocaleString("es-AR")}`;
 }
 
 export function IncomeChart({ chartData, period, onChangePeriod, onShowToast }) {
@@ -46,6 +46,12 @@ export function IncomeChart({ chartData, period, onChangePeriod, onShowToast }) 
     }
   };
 
+  const yLabelStyle = {
+    whiteSpace: "nowrap",
+    fontSize: "0.75rem",
+    lineHeight: 1.2,
+  };
+
   return (
     <article className="panel income-panel">
       <div className="panel-heading">
@@ -82,11 +88,18 @@ export function IncomeChart({ chartData, period, onChangePeriod, onShowToast }) 
       </div>
 
       <div className="chart-wrap">
-        <div className="y-labels">
-          <span>{formatMoney(maxAmount)}</span>
-          <span>{formatMoney(Math.round(maxAmount * 0.66))}</span>
-          <span>{formatMoney(Math.round(maxAmount * 0.33))}</span>
-          <span>$ 0</span>
+        <div
+          className="y-labels"
+          style={{
+            minWidth: "fit-content",
+            paddingRight: "10px",
+            flexShrink: 0,
+          }}
+        >
+          <span style={yLabelStyle}>{formatMoney(maxAmount)}</span>
+          <span style={yLabelStyle}>{formatMoney(Math.round(maxAmount * 0.66))}</span>
+          <span style={yLabelStyle}>{formatMoney(Math.round(maxAmount * 0.33))}</span>
+          <span style={yLabelStyle}>{formatMoney(0)}</span>
         </div>
         <div
           className="bar-chart"

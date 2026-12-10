@@ -1,5 +1,6 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import api from "../../../../services/api";
 
 function getStoredAdminEmail() {
   try {
@@ -15,6 +16,45 @@ function getStoredAdminEmail() {
 export function Topbar({ activeSection }) {
   const navigate = useNavigate();
   const [popoverType, setPopoverType] = useState(null);
+  const [notifications, setNotifications] = useState([]);
+
+  const fetchNotifications = useCallback(async () => {
+    try {
+      const response = await api.get("/index.php", {
+        params: {
+          endpoint: "admin",
+          action: "notifications",
+        },
+      });
+
+      const list = Array.isArray(response.data)
+        ? response.data
+        : response.data?.data;
+
+      setNotifications(Array.isArray(list) ? list : []);
+    } catch (error) {
+      if (error.response?.status === 401) {
+        setNotifications([]);
+      }
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchNotifications();
+  }, [activeSection, fetchNotifications]);
+
+  useEffect(() => {
+    const handleSessionExpired = () => {
+      localStorage.removeItem("tierra_adentro_admin");
+      setPopoverType(null);
+      navigate("/admin/login", { replace: true });
+    };
+
+    window.addEventListener("admin:session-expired", handleSessionExpired);
+    return () => {
+      window.removeEventListener("admin:session-expired", handleSessionExpired);
+    };
+  }, [navigate]);
 
   useEffect(() => {
     if (!popoverType) return;
@@ -30,16 +70,27 @@ export function Topbar({ activeSection }) {
   }, [popoverType]);
 
   const togglePopover = (type) => {
-    setPopoverType((prev) => (prev === type ? null : type));
+    const nextType = popoverType === type ? null : type;
+    setPopoverType(nextType);
+    if (nextType === "notifications") {
+      fetchNotifications();
+    }
   };
 
-  const handleLogout = () => {
-    localStorage.removeItem("tierra_adentro_admin");
-    setPopoverType(null);
-    navigate("/admin/login", { replace: true });
+  const handleLogout = async () => {
+    try {
+      await api.post("/index.php?endpoint=admin", { action: "logout" });
+    } catch {
+      // Si la sesión ya venció o falló la red, limpiamos igual en el cliente
+    } finally {
+      localStorage.removeItem("tierra_adentro_admin");
+      setPopoverType(null);
+      navigate("/admin/login", { replace: true });
+    }
   };
 
   const adminEmail = getStoredAdminEmail();
+  const hasNotifications = notifications.length > 0;
 
   return (
     <header className="topbar">
@@ -67,7 +118,7 @@ export function Topbar({ activeSection }) {
               strokeLinejoin="round"
             />
           </svg>
-          <i />
+          {hasNotifications && <i className="notification-dot" />}
         </button>
 
         <button
@@ -85,7 +136,49 @@ export function Topbar({ activeSection }) {
             {popoverType === "notifications" ? (
               <>
                 <strong>Notificaciones</strong>
-                <p>No tenés notificaciones nuevas.</p>
+                {hasNotifications ? (
+                  <div
+                    style={{
+                      display: "flex",
+                      flexDirection: "column",
+                      gap: "8px",
+                      marginTop: "8px",
+                    }}
+                  >
+                    {notifications.map((item) => (
+                      <div
+                        key={item.id}
+                        style={{
+                          padding: "8px 10px",
+                          borderRadius: "8px",
+                          background: "#f3f0e7",
+                          border: "1px solid #dfddcf",
+                        }}
+                      >
+                        <strong
+                          style={{
+                            display: "block",
+                            fontSize: "0.84rem",
+                            color: "#1d3e33",
+                          }}
+                        >
+                          {item.title}
+                        </strong>
+                        <p
+                          style={{
+                            margin: "2px 0 0",
+                            fontSize: "0.78rem",
+                            lineHeight: 1.35,
+                          }}
+                        >
+                          {item.detail}
+                        </p>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <p>No tenés notificaciones nuevas.</p>
+                )}
               </>
             ) : (
               <>

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { exportReservationsCsv } from "../../utils/exportCsv";
 
 const TABS = [
   { id: "todos", label: "Todos" },
@@ -49,6 +50,13 @@ export function MovementsTable({
     }
   };
 
+  const handleExport = () => {
+    exportReservationsCsv(filteredMovements, "reservas_movimientos");
+    if (onShowToast) {
+      onShowToast("Planilla CSV de movimientos exportada.");
+    }
+  };
+
   return (
     <article className="panel movements-panel">
       <div className="panel-heading">
@@ -59,9 +67,7 @@ export function MovementsTable({
         <button
           className="export-button"
           type="button"
-          onClick={() =>
-            onShowToast("Exportando movimientos del día (CSV de demostración)...")
-          }
+          onClick={handleExport}
         >
           <svg viewBox="0 0 24 24" fill="none">
             <path
